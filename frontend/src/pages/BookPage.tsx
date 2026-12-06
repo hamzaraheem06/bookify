@@ -1,8 +1,8 @@
 // Book detail page. Three modes depending on status: REVIEW, COMPLETED, FAILED.
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Play, Save, Trash2, Wand2 } from 'lucide-react';
-import { deleteBook, generateAudio, getBook, getVoices, saveReview } from '../api';
+import { Download, Play, Save, Trash2, Wand2 } from 'lucide-react';
+import { audioSrc, deleteBook, generateAudio, getBook, getVoices, saveReview } from '../api';
 import type { Book, Voice } from '../types';
 import { StatusBadge } from '../components/StatusBadge';
 import { Player } from '../components/Player';
@@ -180,9 +180,9 @@ export function BookPage() {
               <h3 className="mt-6 font-display text-xl font-medium text-ink">Chapters</h3>
               <ul className="mt-3 divide-y divide-ink/10 overflow-hidden rounded-xl border border-ink/10 bg-white">
                 {book.chapters.map((c, i) => (
-                  <li key={c.id}>
+                  <li key={c.id} className="flex items-center">
                     <button
-                      className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-cream/60 disabled:opacity-50"
+                      className="flex flex-1 items-center gap-3 px-4 py-3 text-left hover:bg-cream/60 disabled:opacity-50"
                       onClick={() => setSelectedChapterId(c.id)}
                       disabled={!c.audio_url}
                     >
@@ -197,6 +197,17 @@ export function BookPage() {
                       </span>
                       {c.audio_url && <Play size={16} className="text-amber-600" aria-hidden="true" />}
                     </button>
+                    {c.audio_url && (
+                      <a
+                        href={`${audioSrc(c.audio_url)}&download=1`}
+                        download
+                        className="shrink-0 px-4 py-3 text-ink/40 hover:text-amber-700"
+                        aria-label={`Download ${c.title}`}
+                        title="Download audio"
+                      >
+                        <Download size={16} />
+                      </a>
+                    )}
                   </li>
                 ))}
               </ul>

@@ -5,6 +5,7 @@ import { Plus, Library as LibraryIcon } from 'lucide-react';
 import { listBooks } from '../api';
 import type { Book } from '../types';
 import { BookCard } from '../components/BookCard';
+import { isInProgress } from '../bookProgress';
 
 function StatTile({ label, value }: { label: string; value: string }) {
   return (
@@ -39,6 +40,7 @@ export function LibraryPage() {
 
   const ready = books.filter((b) => b.status === 'COMPLETED').length;
   const inProgress = books.filter((b) => b.status === 'REVIEW' || b.status === 'PROCESSING').length;
+  const continueListening = books.filter(isInProgress);
 
   return (
     <>
@@ -84,6 +86,17 @@ export function LibraryPage() {
         </div>
       ) : (
         <>
+          {continueListening.length > 0 && (
+            <section className="mb-10">
+              <p className="eyebrow mb-4 text-ink/40">Continue listening</p>
+              <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">
+                {continueListening.map((b) => (
+                  <BookCard key={b.id} book={b} />
+                ))}
+              </div>
+            </section>
+          )}
+
           <p className="eyebrow mb-4 text-ink/40">All books</p>
           <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">
             {books.map((b) => (
