@@ -37,8 +37,12 @@ export function Player({
   const [playing, setPlaying] = useState(false);
   const [current, setCurrent] = useState(startPosition);
   const [duration, setDuration] = useState(0);
-  const [speed, setSpeed] = useState(1);
-  const [volume, setVolume] = useState(1);
+  // Speed and volume persist across books and sessions.
+  const [speed, setSpeed] = useState(() => Number(localStorage.getItem('bookpilot_speed')) || 1);
+  const [volume, setVolume] = useState(() => {
+    const v = localStorage.getItem('bookpilot_volume');
+    return v === null ? 1 : Number(v);
+  });
   // Sleep timer: 0 = off, >0 = minutes, -1 = stop at end of current chapter.
   const [sleep, setSleep] = useState(0);
 
@@ -68,9 +72,11 @@ export function Player({
 
   useEffect(() => {
     if (audioRef.current) audioRef.current.playbackRate = speed;
+    localStorage.setItem('bookpilot_speed', String(speed));
   }, [speed]);
   useEffect(() => {
     if (audioRef.current) audioRef.current.volume = volume;
+    localStorage.setItem('bookpilot_volume', String(volume));
   }, [volume]);
 
   // Sleep timer: pause after the chosen number of minutes.
@@ -247,7 +253,7 @@ export function Player({
         <label className="flex items-center gap-2 text-sm text-ink/60">
           <Moon size={16} aria-hidden="true" />
           <select
-            className="rounded-md border border-ink/15 px-2 py-1"
+            className="rounded-md border border-ink/15 bg-surface px-2 py-1 text-ink"
             value={sleep}
             onChange={(e) => setSleep(Number(e.target.value))}
             aria-label="Sleep timer"
@@ -263,7 +269,7 @@ export function Player({
         <label className="flex items-center gap-2 text-sm text-ink/60">
           Speed
           <select
-            className="rounded-md border border-ink/15 px-2 py-1"
+            className="rounded-md border border-ink/15 bg-surface px-2 py-1 text-ink"
             value={speed}
             onChange={(e) => setSpeed(Number(e.target.value))}
             aria-label="Playback speed"
