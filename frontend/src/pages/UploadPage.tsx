@@ -1,5 +1,6 @@
-// Upload a PDF. On success the backend parses it and we go to the book page.
-import { FormEvent, useState } from 'react';
+// Upload a PDF — by clicking to browse OR by dragging a file onto the dropzone.
+// On success the backend parses it and we go to the book page.
+import { DragEvent, FormEvent, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { UploadCloud, FileText } from 'lucide-react';
 import { uploadBook } from '../api';
@@ -9,14 +10,28 @@ export function UploadPage() {
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [dragging, setDragging] = useState(false);
+
+  // Shared validation used by both the file picker and drag-and-drop.
+  const chooseFile = (f: File | null | undefined) => {
+    if (!f) return;
+    if (!f.name.toLowerCase().endsWith('.pdf')) {
+      setError('Please choose a PDF file.');
+      return;
+    }
+    setError('');
+    setFile(f);
+  };
+
+  const onDrop = (e: DragEvent<HTMLLabelElement>) => {
+    e.preventDefault();
+    setDragging(false);
+    chooseFile(e.dataTransfer.files?.[0]);
+  };
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     if (!file) return;
-    if (!file.name.toLowerCase().endsWith('.pdf')) {
-      setError('Please choose a PDF file.');
-      return;
-    }
     setBusy(true);
     setError('');
     try {
@@ -41,17 +56,27 @@ export function UploadPage() {
       <form className="card mt-7 p-6" onSubmit={onSubmit}>
         <label
           htmlFor="pdf"
-          className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-ink/20 bg-cream/50 p-12 text-center hover:border-amber-500"
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={onDrop}
+          className={`flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed p-12 text-center transition ${
+            dragging ? 'border-amber-600 bg-amber-50' : 'border-ink/20 bg-cream/50 hover:border-amber-500'
+          }`}
         >
           <UploadCloud size={34} className="text-amber-600" aria-hidden="true" />
-          <span className="font-display text-xl font-medium text-ink">Drop your PDF here</span>
+          <span className="font-display text-xl font-medium text-ink">
+            {dragging ? 'Drop to upload' : 'Drop your PDF here'}
+          </span>
           <span className="text-sm text-ink/50">or browse files from your device · max 25 MB</span>
           <input
             id="pdf"
             type="file"
             accept="application/pdf,.pdf"
             className="sr-only"
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            onChange={(e) => chooseFile(e.target.files?.[0])}
           />
         </label>
 

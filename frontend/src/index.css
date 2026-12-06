@@ -10,34 +10,46 @@
   h1, h2, h3, .font-display {
     font-family: 'Fraunces', Georgia, serif;
   }
-  /* Visible keyboard focus everywhere, for accessibility. */
   :focus-visible {
     @apply outline outline-2 outline-offset-2 outline-amber-600;
+  }
+  /* Thin, unobtrusive scrollbars that match the palette. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(31, 42, 60, 0.2) transparent;
   }
 }
 
 @layer components {
-  /* Labels: 11px uppercase with tracking, per the design system. */
   .eyebrow {
-    @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-amber-700;
+    @apply text-[11px] font-semibold uppercase tracking-[0.16em] text-amber-700;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-50;
   }
-  /* Primary = navy, Secondary = paper + border (design system). */
   .btn-primary {
-    @apply btn bg-ink text-cream hover:bg-ink/90;
+    @apply btn bg-ink text-cream hover:bg-ink/90 hover:shadow-md hover:shadow-ink/20 active:scale-[0.98];
   }
   .btn-secondary {
-    @apply btn border border-ink/20 bg-white text-ink hover:bg-ink/5;
+    @apply btn border border-ink/15 bg-white text-ink hover:bg-ink/5 active:scale-[0.98];
+  }
+  .btn-accent {
+    @apply btn bg-amber-600 text-ink hover:bg-amber-700 active:scale-[0.98];
   }
   .field-label {
-    @apply mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink/60;
+    @apply mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink/55;
   }
   .field-input {
-    @apply w-full rounded-lg border border-ink/15 bg-white px-3.5 py-3 text-ink placeholder-ink/35 focus:border-amber-600 focus:ring-2 focus:ring-amber-100;
+    @apply w-full rounded-xl border border-ink/15 bg-white px-4 py-3 text-ink placeholder-ink/35 transition focus:border-amber-600 focus:ring-4 focus:ring-amber-100;
   }
   .card {
     @apply rounded-2xl border border-ink/10 bg-white shadow-sm;
+  }
+  /* Nav link in the sidebar */
+  .nav-link {
+    @apply flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-ink/70 transition hover:bg-ink/5 hover:text-ink;
+  }
+  .nav-link-active {
+    @apply bg-ink text-cream hover:bg-ink hover:text-cream;
   }
 }

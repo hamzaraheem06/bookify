@@ -40,6 +40,9 @@ export function Player({
   const [volume, setVolume] = useState(1);
 
   const audioRef = useRef<HTMLAudioElement>(null);
+  // Ensures we seek to the saved resume position only once (the first load),
+  // not every time a new chapter's audio loads.
+  const seekApplied = useRef(false);
   const chapter = playable[index];
 
   // Load a new chapter when the index changes.
@@ -104,7 +107,16 @@ export function Player({
     >
       <audio
         ref={audioRef}
-        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || chapter.duration_seconds)}
+        onLoadedMetadata={(e) => {
+          const audio = e.currentTarget;
+          setDuration(audio.duration || chapter.duration_seconds);
+          // Resume: on the first load, jump to the saved position.
+          if (!seekApplied.current && startPosition > 0) {
+            audio.currentTime = Math.min(startPosition, audio.duration || startPosition);
+            setCurrent(audio.currentTime);
+          }
+          seekApplied.current = true;
+        }}
         onTimeUpdate={(e) => setCurrent(e.currentTarget.currentTime)}
         onEnded={() => (index < playable.length - 1 ? goTo(index + 1) : setPlaying(false))}
       />

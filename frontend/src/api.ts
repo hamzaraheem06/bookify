@@ -2,8 +2,9 @@
 // handling live in one place.
 import type { AuthResult, Book, Voice } from './types';
 
-export const API_URL =
-  import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
+// Default to a relative /api path, which the Vite dev server proxies to the
+// backend (same-origin, no CORS). Set VITE_API_URL to override in production.
+export const API_URL = import.meta.env.VITE_API_URL || '/api';
 
 const TOKEN_KEY = 'bookpilot_token';
 
