@@ -1,8 +1,8 @@
 // Book detail page. Three modes depending on status: REVIEW, COMPLETED, FAILED.
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Download, Play, Save, Trash2, Wand2 } from 'lucide-react';
-import { audioSrc, deleteBook, generateAudio, getBook, getVoices, saveReview } from '../api';
+import { BookOpen, Download, Play, Save, Search, Trash2, Wand2 } from 'lucide-react';
+import { audioSrc, deleteBook, generateAudio, getBook, getDefaultVoice, getVoices, saveReview } from '../api';
 import type { Book, Voice } from '../types';
 import { StatusBadge } from '../components/StatusBadge';
 import { Player } from '../components/Player';
@@ -25,8 +25,9 @@ export function BookPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [selectedChapterId, setSelectedChapterId] = useState<number | null>(null);
+  const [chapterQuery, setChapterQuery] = useState('');
   const [voices, setVoices] = useState<Voice[]>([]);
-  const [voice, setVoice] = useState('us');
+  const [voice, setVoice] = useState(getDefaultVoice());
 
   useEffect(() => {
     getVoices().then(setVoices).catch(() => {});
@@ -93,7 +94,7 @@ export function BookPage() {
           {voices.length > 0 &&
             ['REVIEW', 'FAILED', 'COMPLETED'].includes(book.status) && (
               <select
-                className="rounded-lg border border-ink/15 bg-white px-3 py-2.5 text-sm text-ink"
+                className="rounded-lg border border-ink/15 bg-surface px-3 py-2.5 text-sm text-ink"
                 value={voice}
                 onChange={(e) => setVoice(e.target.value)}
                 aria-label="Narration voice"
@@ -112,6 +113,11 @@ export function BookPage() {
             <button className="btn-secondary" onClick={handleGenerate} disabled={busy}>
               <Wand2 size={16} /> {busy ? 'Regenerating…' : 'Regenerate'}
             </button>
+          )}
+          {(book.status === 'REVIEW' || book.status === 'COMPLETED') && (
+            <Link to={`/books/${book.id}/read`} className="btn-secondary">
+              <BookOpen size={16} /> Read
+            </Link>
           )}
           <button className="btn-secondary" onClick={handleDelete} aria-label="Delete book">
             <Trash2 size={16} /> Delete
@@ -178,8 +184,37 @@ export function BookPage() {
               </p>
 
               <h3 className="mt-6 font-display text-xl font-medium text-ink">Chapters</h3>
-              <ul className="mt-3 divide-y divide-ink/10 overflow-hidden rounded-xl border border-ink/10 bg-white">
-                {book.chapters.map((c, i) => (
+
+              {book.chapters.length > 3 && (
+                <div className="relative mt-3">
+                  <Search
+                    size={16}
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink/40"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    className="field-input pl-9"
+                    placeholder="Search chapters by title or text…"
+                    value={chapterQuery}
+                    onChange={(e) => setChapterQuery(e.target.value)}
+                    aria-label="Search chapters"
+                  />
+                </div>
+              )}
+
+              <ul className="mt-3 divide-y divide-ink/10 overflow-hidden rounded-xl border border-ink/10 bg-surface">
+                {book.chapters
+                  .map((c, i) => ({ c, i }))
+                  .filter(({ c }) => {
+                    const q = chapterQuery.trim().toLowerCase();
+                    return (
+                      !q ||
+                      c.title.toLowerCase().includes(q) ||
+                      c.content.toLowerCase().includes(q)
+                    );
+                  })
+                  .map(({ c, i }) => (
                   <li key={c.id} className="flex items-center">
                     <button
                       className="flex flex-1 items-center gap-3 px-4 py-3 text-left hover:bg-cream/60 disabled:opacity-50"
@@ -211,6 +246,14 @@ export function BookPage() {
                   </li>
                 ))}
               </ul>
+              {chapterQuery.trim() &&
+                !book.chapters.some(
+                  (c) =>
+                    c.title.toLowerCase().includes(chapterQuery.trim().toLowerCase()) ||
+                    c.content.toLowerCase().includes(chapterQuery.trim().toLowerCase()),
+                ) && (
+                  <p className="mt-3 text-sm text-ink/50">No chapters match “{chapterQuery}”.</p>
+                )}
             </div>
           </div>
 

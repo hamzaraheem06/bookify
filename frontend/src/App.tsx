@@ -11,6 +11,8 @@ import { LibraryPage } from './pages/LibraryPage';
 import { UploadPage } from './pages/UploadPage';
 import { SearchPage } from './pages/SearchPage';
 import { BookPage } from './pages/BookPage';
+import { SettingsPage } from './pages/SettingsPage';
+import { ReaderPage } from './pages/ReaderPage';
 
 // Pages that require login share the same navbar + layout.
 const protectedPage = (element: ReactNode) => (
@@ -37,6 +39,15 @@ export function App() {
       <Route path="/library" element={protectedPage(<LibraryPage />)} />
       <Route path="/upload" element={protectedPage(<UploadPage />)} />
       <Route path="/search" element={protectedPage(<SearchPage />)} />
+      <Route path="/settings" element={protectedPage(<SettingsPage />)} />
+      <Route
+        path="/books/:id/read"
+        element={
+          <ProtectedRoute>
+            <ReaderPage />
+          </ProtectedRoute>
+        }
+      />
       <Route path="/books/:id" element={protectedPage(<BookPage />)} />
 
       <Route path="*" element={<Navigate to="/" replace />} />
