@@ -1,0 +1,43 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-cream text-ink antialiased;
+    font-family: 'DM Sans', system-ui, sans-serif;
+  }
+  h1, h2, h3, .font-display {
+    font-family: 'Fraunces', Georgia, serif;
+  }
+  /* Visible keyboard focus everywhere, for accessibility. */
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-amber-600;
+  }
+}
+
+@layer components {
+  /* Labels: 11px uppercase with tracking, per the design system. */
+  .eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-amber-700;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  /* Primary = navy, Secondary = paper + border (design system). */
+  .btn-primary {
+    @apply btn bg-ink text-cream hover:bg-ink/90;
+  }
+  .btn-secondary {
+    @apply btn border border-ink/20 bg-white text-ink hover:bg-ink/5;
+  }
+  .field-label {
+    @apply mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink/60;
+  }
+  .field-input {
+    @apply w-full rounded-lg border border-ink/15 bg-white px-3.5 py-3 text-ink placeholder-ink/35 focus:border-amber-600 focus:ring-2 focus:ring-amber-100;
+  }
+  .card {
+    @apply rounded-2xl border border-ink/10 bg-white shadow-sm;
+  }
+}
