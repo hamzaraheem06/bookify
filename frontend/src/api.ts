@@ -51,6 +51,16 @@ export const login = (email: string, password: string) =>
 
 export const me = () => request<AuthResult>('/auth/me');
 
+export const updateMe = (display_name: string) =>
+  request<AuthResult>('/auth/me', {
+    method: 'PUT',
+    body: JSON.stringify({ display_name }),
+  });
+
+// Default narration voice (a UI preference stored locally).
+export const getDefaultVoice = () => localStorage.getItem('bookpilot_voice') || 'us';
+export const setDefaultVoice = (v: string) => localStorage.setItem('bookpilot_voice', v);
+
 // ----- Books -----
 export const listBooks = () => request<Book[]>('/books');
 export const searchBooks = (q: string) =>

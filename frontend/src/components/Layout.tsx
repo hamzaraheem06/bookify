@@ -12,12 +12,12 @@ export function Layout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen lg:flex">
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-r border-ink/10 bg-white/60 lg:block">
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-r border-ink/10 bg-surface/60 lg:block">
         <Sidebar />
       </aside>
 
       {/* Mobile top bar */}
-      <div className="flex items-center justify-between border-b border-ink/10 bg-white/70 px-4 py-3 backdrop-blur lg:hidden">
+      <div className="flex items-center justify-between border-b border-ink/10 bg-surface/70 px-4 py-3 backdrop-blur lg:hidden">
         <Link to="/library" className="flex items-center gap-2 font-display text-lg font-semibold text-ink">
           <span className="grid h-8 w-8 place-items-center rounded-lg bg-amber-600 text-ink">
             <Headphones size={16} aria-hidden="true" />

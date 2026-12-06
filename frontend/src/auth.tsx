@@ -16,6 +16,7 @@ type AuthContextValue = {
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
   signup: (email: string, password: string, name: string) => Promise<void>;
+  updateName: (name: string) => Promise<void>;
   logout: () => void;
 };
 
@@ -57,13 +58,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(toUser(r));
   };
 
+  const updateName = async (name: string) => {
+    const r = await api.updateMe(name);
+    setUser((u) => (u ? { ...u, displayName: r.display_name } : u));
+  };
+
   const logout = () => {
     api.clearToken();
     setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, signup, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, signup, updateName, logout }}>
       {children}
     </AuthContext.Provider>
   );

@@ -11,13 +11,14 @@ type Palette = {
   rule: string;
 };
 
+// Fixed colours (not theme tokens) so covers read correctly in light AND dark.
 const palettes: Palette[] = [
-  { bg: 'from-ink to-[#2d3e57]', text: 'text-cream', sub: 'text-cream/60', ghost: 'text-white/10', rule: 'bg-amber-500' },
-  { bg: 'from-sage to-[#6f7e6b]', text: 'text-ink', sub: 'text-ink/55', ghost: 'text-black/10', rule: 'bg-ink/40' },
-  { bg: 'from-clay to-[#a86a5c]', text: 'text-cream', sub: 'text-cream/65', ghost: 'text-white/12', rule: 'bg-cream/60' },
-  { bg: 'from-amber-600 to-[#b8701f]', text: 'text-ink', sub: 'text-ink/60', ghost: 'text-black/10', rule: 'bg-ink/50' },
-  { bg: 'from-[#3a4a63] to-[#1f2a3c]', text: 'text-cream', sub: 'text-cream/60', ghost: 'text-white/10', rule: 'bg-amber-500' },
-  { bg: 'from-[#e9ddc6] to-[#d8c7a6]', text: 'text-ink', sub: 'text-ink/50', ghost: 'text-black/8', rule: 'bg-amber-600' },
+  { bg: 'from-[#1f2a3c] to-[#2d3e57]', text: 'text-[#f6f0e4]', sub: 'text-[#f6f0e4]/60', ghost: 'text-white/10', rule: 'bg-amber-500' },
+  { bg: 'from-sage to-[#6f7e6b]', text: 'text-[#1f2a3c]', sub: 'text-[#1f2a3c]/55', ghost: 'text-black/10', rule: 'bg-[#1f2a3c]/40' },
+  { bg: 'from-clay to-[#a86a5c]', text: 'text-[#f6f0e4]', sub: 'text-[#f6f0e4]/65', ghost: 'text-white/12', rule: 'bg-[#f6f0e4]/60' },
+  { bg: 'from-amber-600 to-[#b8701f]', text: 'text-[#1f2a3c]', sub: 'text-[#1f2a3c]/60', ghost: 'text-black/10', rule: 'bg-[#1f2a3c]/50' },
+  { bg: 'from-[#3a4a63] to-[#1f2a3c]', text: 'text-[#f6f0e4]', sub: 'text-[#f6f0e4]/60', ghost: 'text-white/10', rule: 'bg-amber-500' },
+  { bg: 'from-[#e9ddc6] to-[#d8c7a6]', text: 'text-[#1f2a3c]', sub: 'text-[#1f2a3c]/50', ghost: 'text-black/8', rule: 'bg-amber-600' },
 ];
 
 export function Cover({

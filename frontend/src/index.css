@@ -3,6 +3,18 @@
 @tailwind utilities;
 
 @layer base {
+  /* Theme colours (R G B triples). .dark flips them for dark mode. */
+  :root {
+    --ink: 31 42 60;
+    --cream: 246 240 228;
+    --surface: 255 255 255;
+  }
+  .dark {
+    --ink: 236 232 223;
+    --cream: 18 23 32;
+    --surface: 30 37 51;
+  }
+
   body {
     @apply bg-cream text-ink antialiased;
     font-family: 'DM Sans', system-ui, sans-serif;
@@ -31,7 +43,7 @@
     @apply btn bg-ink text-cream hover:bg-ink/90 hover:shadow-md hover:shadow-ink/20 active:scale-[0.98];
   }
   .btn-secondary {
-    @apply btn border border-ink/15 bg-white text-ink hover:bg-ink/5 active:scale-[0.98];
+    @apply btn border border-ink/15 bg-surface text-ink hover:bg-ink/5 active:scale-[0.98];
   }
   .btn-accent {
     @apply btn bg-amber-600 text-ink hover:bg-amber-700 active:scale-[0.98];
@@ -40,10 +52,10 @@
     @apply mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink/55;
   }
   .field-input {
-    @apply w-full rounded-xl border border-ink/15 bg-white px-4 py-3 text-ink placeholder-ink/35 transition focus:border-amber-600 focus:ring-4 focus:ring-amber-100;
+    @apply w-full rounded-xl border border-ink/15 bg-surface px-4 py-3 text-ink placeholder-ink/35 transition focus:border-amber-600 focus:ring-4 focus:ring-amber-100;
   }
   .card {
-    @apply rounded-2xl border border-ink/10 bg-white shadow-sm;
+    @apply rounded-2xl border border-ink/10 bg-surface shadow-sm;
   }
   /* Nav link in the sidebar */
   .nav-link {
