@@ -9,6 +9,7 @@ import {
   RotateCcw,
   RotateCw,
   Volume2,
+  Moon,
 } from 'lucide-react';
 import type { Book, Chapter } from '../types';
 import { audioSrc, saveProgress } from '../api';
@@ -38,6 +39,8 @@ export function Player({
   const [duration, setDuration] = useState(0);
   const [speed, setSpeed] = useState(1);
   const [volume, setVolume] = useState(1);
+  // Sleep timer: 0 = off, >0 = minutes, -1 = stop at end of current chapter.
+  const [sleep, setSleep] = useState(0);
 
   const audioRef = useRef<HTMLAudioElement>(null);
   // Ensures we seek to the saved resume position only once (the first load),
@@ -69,6 +72,59 @@ export function Player({
   useEffect(() => {
     if (audioRef.current) audioRef.current.volume = volume;
   }, [volume]);
+
+  // Sleep timer: pause after the chosen number of minutes.
+  useEffect(() => {
+    if (sleep > 0 && playing) {
+      const t = setTimeout(() => {
+        setPlaying(false);
+        setSleep(0);
+      }, sleep * 60 * 1000);
+      return () => clearTimeout(t);
+    }
+  }, [sleep, playing]);
+
+  // Keyboard shortcuts (ignored while typing in a field).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = document.activeElement?.tagName ?? '';
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
+      const audio = audioRef.current;
+      switch (e.key) {
+        case ' ':
+        case 'k':
+          e.preventDefault();
+          setPlaying((p) => !p);
+          break;
+        case 'ArrowLeft':
+          e.preventDefault();
+          if (audio) audio.currentTime = Math.max(0, audio.currentTime - 15);
+          break;
+        case 'ArrowRight':
+          e.preventDefault();
+          if (audio) audio.currentTime = audio.currentTime + 30;
+          break;
+        case 'ArrowUp':
+          e.preventDefault();
+          setVolume((v) => Math.min(1, +(v + 0.1).toFixed(2)));
+          break;
+        case 'ArrowDown':
+          e.preventDefault();
+          setVolume((v) => Math.max(0, +(v - 0.1).toFixed(2)));
+          break;
+        case 'n':
+          setIndex((i) => Math.min(playable.length - 1, i + 1));
+          setCurrent(0);
+          break;
+        case 'p':
+          setIndex((i) => Math.max(0, i - 1));
+          setCurrent(0);
+          break;
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [playable.length]);
 
   // Save progress every 10 seconds while playing, and whenever we pause.
   useEffect(() => {
@@ -118,7 +174,18 @@ export function Player({
           seekApplied.current = true;
         }}
         onTimeUpdate={(e) => setCurrent(e.currentTarget.currentTime)}
-        onEnded={() => (index < playable.length - 1 ? goTo(index + 1) : setPlaying(false))}
+        onEnded={() => {
+          // Record the chapter as finished.
+          void saveProgress(book.id, chapter.id, duration || chapter.duration_seconds).catch(() => {});
+          // Sleep timer set to "end of chapter": stop here.
+          if (sleep === -1) {
+            setPlaying(false);
+            setSleep(0);
+            return;
+          }
+          if (index < playable.length - 1) goTo(index + 1);
+          else setPlaying(false);
+        }}
       />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -161,6 +228,12 @@ export function Player({
             if (audioRef.current) audioRef.current.currentTime = t;
             setCurrent(t);
           }}
+          onPointerUp={() => {
+            // Save as soon as the user releases the seek bar, so progress and
+            // "Continue listening" reflect the new position immediately.
+            const t = audioRef.current?.currentTime ?? current;
+            void saveProgress(book.id, chapter.id, t).catch(() => {});
+          }}
           aria-label="Seek within chapter"
           className="h-1.5 flex-1 cursor-pointer accent-amber-600"
         />
@@ -169,8 +242,24 @@ export function Player({
         </span>
       </div>
 
-      {/* Speed + volume */}
-      <div className="mt-3 flex items-center justify-end gap-4">
+      {/* Sleep timer + speed + volume */}
+      <div className="mt-3 flex flex-wrap items-center justify-end gap-4">
+        <label className="flex items-center gap-2 text-sm text-ink/60">
+          <Moon size={16} aria-hidden="true" />
+          <select
+            className="rounded-md border border-ink/15 px-2 py-1"
+            value={sleep}
+            onChange={(e) => setSleep(Number(e.target.value))}
+            aria-label="Sleep timer"
+          >
+            <option value={0}>Sleep: Off</option>
+            <option value={5}>5 min</option>
+            <option value={15}>15 min</option>
+            <option value={30}>30 min</option>
+            <option value={60}>60 min</option>
+            <option value={-1}>End of chapter</option>
+          </select>
+        </label>
         <label className="flex items-center gap-2 text-sm text-ink/60">
           Speed
           <select
@@ -200,6 +289,10 @@ export function Player({
           />
         </label>
       </div>
+
+      <p className="mt-3 text-center text-[11px] text-ink/35">
+        Shortcuts: Space play/pause · ← 15s · → 30s · ↑↓ volume · N/P chapter
+      </p>
     </section>
   );
 }
