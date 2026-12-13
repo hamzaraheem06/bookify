@@ -1,18 +1,28 @@
-.env
-storage/
-backend/*.db
-backend/.venv/
-frontend/dist/
-node_modules/
-__pycache__/
-*.pyc
-*.tsbuildinfo
-*.egg-info/
+# Python
 __pycache__/
 *.py[cod]
-*.db
+.venv/
+*.egg-info/
 .pytest_cache/
-backend/.venv/
-frontend/node_modules/
+
+# Databases and local storage (never commit user data)
+*.db
+backend/storage/
+backend/bookpilot.db
+
+# Secrets — never commit the real environment file
+.env
+
+# Node / frontend
+node_modules/
 frontend/dist/
-.tools/
+*.tsbuildinfo
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+
+# Local logs and scratch files
+*.log
+test.mp3
