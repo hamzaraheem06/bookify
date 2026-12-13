@@ -1,3 +1,6 @@
+# Optional: run PostgreSQL locally for the backend.
+# Start it with:  docker compose up -d db
+# Then set DATABASE_URL in backend/.env to the PostgreSQL URL in .env.example.
 services:
   db:
     image: postgres:16-alpine
@@ -8,8 +11,7 @@ services:
     ports:
       - "5433:5432"
     volumes:
-      # Keep the V1 PDF-to-audiobook schema separate from older catalog data.
-      - bookpilot_runtime_pgdata:/var/lib/postgresql/data
+      - bookpilot_pgdata:/var/lib/postgresql/data
 
 volumes:
-  bookpilot_runtime_pgdata:
+  bookpilot_pgdata:
