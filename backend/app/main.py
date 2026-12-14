@@ -1,7 +1,7 @@
 """BookPilot API entry point.
 
-Creates the FastAPI app, enables CORS for the frontend and creates the database
-tables on startup. Feature routers are registered as they are added.
+Creates the FastAPI app, enables CORS for the frontend, creates the database
+tables on startup, and registers the feature routers.
 """
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from .config import settings
 from .database import Base, engine
 from . import models  # noqa: F401 - ensures models are registered before create_all
+from .routers import auth
 
 # Create tables if they do not exist yet (simple alternative to migrations).
 Base.metadata.create_all(bind=engine)
@@ -22,6 +23,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(auth.router)
 
 
 @app.get("/health")
