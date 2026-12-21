@@ -4,9 +4,15 @@ Runs every test against a fresh in-memory SQLite database so tests never touch
 the real data. Provides a FastAPI test client and a direct database session.
 """
 import os
+import tempfile
 
-os.environ.setdefault("DATABASE_URL", "sqlite://")
-os.environ.setdefault("JWT_SECRET", "test-secret")
+# Force safe test settings before the app (and its .env file) is loaded:
+# an in-memory database, the offline mock voice, and a throwaway storage folder,
+# so tests never touch real data or call an online text-to-speech service.
+os.environ["DATABASE_URL"] = "sqlite://"
+os.environ["JWT_SECRET"] = "test-secret"
+os.environ["TTS_PROVIDER"] = "mock"
+os.environ["STORAGE_DIR"] = tempfile.mkdtemp(prefix="bookpilot-test-")
 
 import pytest
 from sqlalchemy import create_engine

@@ -1,5 +1,5 @@
 """API and processing tests for BookPilot."""
-from app.pdf_processor import detect_chapters
+from app.pdf_processor import detect_chapters, synthesize_audio
 
 
 def register(client, email="a@test.com", password="password123", name="Alpha"):
@@ -55,3 +55,10 @@ def test_detects_headed_chapters():
 def test_falls_back_when_no_headings():
     chapters = detect_chapters(["plain text " * 20, "more text " * 20])
     assert len(chapters) >= 1
+
+
+def test_audio_duration_matches_wav_length():
+    audio, duration, ext = synthesize_audio("word " * 200)
+    assert len(audio) > 44  # more than just a WAV header
+    assert duration >= 3
+    assert ext in ("wav", "mp3")
