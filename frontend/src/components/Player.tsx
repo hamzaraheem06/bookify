@@ -10,6 +10,7 @@ import {
   RotateCw,
   Volume2,
   Moon,
+  SlidersHorizontal,
 } from 'lucide-react';
 import type { Book, Chapter } from '../types';
 import { audioSrc, saveProgress } from '../api';
@@ -21,10 +22,12 @@ export function Player({
   book,
   startChapterId,
   startPosition = 0,
+  autoPlay = false,
 }: {
   book: Book;
   startChapterId?: number | null;
   startPosition?: number;
+  autoPlay?: boolean; // start playing straight away (e.g. a chapter was clicked)
 }) {
   // Only chapters that actually have generated audio are playable.
   const playable: Chapter[] = book.chapters.filter((c) => c.audio_url);
@@ -34,7 +37,9 @@ export function Player({
     playable.findIndex((c) => c.id === startChapterId),
   );
   const [index, setIndex] = useState(firstIndex);
-  const [playing, setPlaying] = useState(false);
+  const [playing, setPlaying] = useState(autoPlay);
+  // On phones the sleep/speed/volume row is folded away to keep the player small.
+  const [showOptions, setShowOptions] = useState(false);
   const [current, setCurrent] = useState(startPosition);
   const [duration, setDuration] = useState(0);
   // Speed and volume persist across books and sessions.
@@ -47,6 +52,11 @@ export function Player({
   const [sleep, setSleep] = useState(0);
 
   const audioRef = useRef<HTMLAudioElement>(null);
+  // play() is cancelled with an AbortError when a new chapter starts loading;
+  // that is expected, so only a real failure (e.g. autoplay blocked) stops playback.
+  const stopUnlessInterrupted = (e: unknown) => {
+    if (!(e instanceof DOMException && e.name === 'AbortError')) setPlaying(false);
+  };
   // Ensures we seek to the saved resume position only once (the first load),
   // not every time a new chapter's audio loads.
   const seekApplied = useRef(false);
@@ -58,7 +68,7 @@ export function Player({
     if (!audio || !chapter?.audio_url) return;
     audio.src = audioSrc(chapter.audio_url);
     audio.load();
-    if (playing) void audio.play().catch(() => setPlaying(false));
+    if (playing) void audio.play().catch(stopUnlessInterrupted);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index]);
 
@@ -66,7 +76,7 @@ export function Player({
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
-    if (playing) void audio.play().catch(() => setPlaying(false));
+    if (playing) void audio.play().catch(stopUnlessInterrupted);
     else audio.pause();
   }, [playing]);
 
@@ -164,7 +174,7 @@ export function Player({
 
   return (
     <section
-      className="card sticky bottom-4 mt-8 p-4"
+      className="card sticky bottom-3 z-10 mt-8 p-3 shadow-lg sm:bottom-4 sm:p-4"
       aria-label="Audiobook player"
     >
       <audio
@@ -194,12 +204,22 @@ export function Player({
         }}
       />
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <p className="truncate font-semibold text-ink">{chapter.title}</p>
-          <p className="text-sm text-ink/50">
-            Chapter {index + 1} of {playable.length}
-          </p>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+        <div className="flex min-w-0 items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="truncate font-semibold text-ink">{chapter.title}</p>
+            <p className="text-sm text-ink/50">
+              Chapter {index + 1} of {playable.length}
+            </p>
+          </div>
+          <button
+            className="shrink-0 rounded-lg p-2 text-ink/50 hover:bg-ink/5 hover:text-ink sm:hidden"
+            onClick={() => setShowOptions((v) => !v)}
+            aria-label={showOptions ? 'Hide playback options' : 'Show playback options'}
+            aria-expanded={showOptions}
+          >
+            <SlidersHorizontal size={18} />
+          </button>
         </div>
 
         <div className="flex items-center justify-center gap-2">
@@ -249,7 +269,7 @@ export function Player({
       </div>
 
       {/* Sleep timer + speed + volume */}
-      <div className="mt-3 flex flex-wrap items-center justify-end gap-4">
+      <div className={`${showOptions ? 'flex' : 'hidden'} mt-3 flex-wrap items-center justify-between gap-3 sm:flex sm:justify-end sm:gap-4`}>
         <label className="flex items-center gap-2 text-sm text-ink/60">
           <Moon size={16} aria-hidden="true" />
           <select
@@ -296,7 +316,7 @@ export function Player({
         </label>
       </div>
 
-      <p className="mt-3 text-center text-[11px] text-ink/35">
+      <p className="mt-3 hidden text-center text-[11px] text-ink/35 sm:block">
         Shortcuts: Space play/pause · ← 15s · → 30s · ↑↓ volume · N/P chapter
       </p>
     </section>
