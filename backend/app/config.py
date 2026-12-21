@@ -19,6 +19,7 @@ except Exception:
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+
 class Settings:
     # Database connection string. SQLite by default (a single local file).
     DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///./bookpilot.db")
@@ -33,6 +34,18 @@ class Settings:
     # Largest PDF we accept, in bytes (25 MB default).
     MAX_UPLOAD_BYTES: int = int(os.getenv("MAX_UPLOAD_BYTES", str(25 * 1024 * 1024)))
 
+    # Text-to-speech provider:
+    #   "mock"       — offline placeholder tone, no setup (default)
+    #   "gtts"       — free Google TTS, real voice, no key (needs internet + gtts)
+    #   "elevenlabs" — highest quality, needs an API key and has a small free quota
+    TTS_PROVIDER: str = os.getenv("TTS_PROVIDER", "mock")
+    GTTS_LANG: str = os.getenv("GTTS_LANG", "en")
+    ELEVENLABS_API_KEY: str = os.getenv("ELEVENLABS_API_KEY", "")
+    ELEVENLABS_VOICE_ID: str = os.getenv("ELEVENLABS_VOICE_ID", "JBFqnCBsd6RMkjVDRZzb")
+    ELEVENLABS_MODEL_ID: str = os.getenv("ELEVENLABS_MODEL_ID", "eleven_multilingual_v2")
+    # Cap characters sent per chapter to protect your TTS credits (0 = no cap).
+    TTS_MAX_CHARS: int = int(os.getenv("TTS_MAX_CHARS", "3000"))
+
     # Which website origins may call this API (CORS).
     CORS_ORIGINS: list[str] = [
         origin.strip()
@@ -41,6 +54,7 @@ class Settings:
         ).split(",")
         if origin.strip()
     ]
+
 
 settings = Settings()
 
