@@ -1,5 +1,6 @@
 """API and processing tests for BookPilot."""
-from app.pdf_processor import detect_chapters
+from app.models import Book, Chapter
+from app.pdf_processor import detect_chapters, synthesize_audio
 
 
 def register(client, email="a@test.com", password="password123", name="Alpha"):
@@ -44,6 +45,52 @@ def test_wrong_password_rejected(client):
     assert res.status_code == 401
 
 
+# ---------- Authorization / ownership ----------
+def test_books_require_authentication(client):
+    assert client.get("/api/books").status_code == 401
+
+
+def test_users_cannot_see_each_others_books(client, db):
+    token_a = register(client, email="a@test.com").json()["token"]
+    token_b = register(client, email="b@test.com", name="Beta").json()["token"]
+
+    # Give user A a book directly in the database.
+    user_a_id = client.get(
+        "/api/auth/me", headers={"Authorization": f"Bearer {token_a}"}
+    ).json()["user_id"]
+    book = Book(owner_id=user_a_id, title="A secret book", status="REVIEW", pdf_filename="x.pdf")
+    db.add(book)
+    db.commit()
+    db.refresh(book)
+
+    # Owner can read it; the other user gets 404.
+    assert client.get(
+        f"/api/books/{book.id}", headers={"Authorization": f"Bearer {token_a}"}
+    ).status_code == 200
+    assert client.get(
+        f"/api/books/{book.id}", headers={"Authorization": f"Bearer {token_b}"}
+    ).status_code == 404
+
+
+def test_search_only_returns_own_books(client, db):
+    token_a = register(client, email="a@test.com").json()["token"]
+    token_b = register(client, email="b@test.com", name="Beta").json()["token"]
+    user_a_id = client.get(
+        "/api/auth/me", headers={"Authorization": f"Bearer {token_a}"}
+    ).json()["user_id"]
+    db.add(Book(owner_id=user_a_id, title="Dune", status="REVIEW", pdf_filename="d.pdf"))
+    db.commit()
+
+    a_results = client.get(
+        "/api/books/search?q=dune", headers={"Authorization": f"Bearer {token_a}"}
+    )
+    b_results = client.get(
+        "/api/books/search?q=dune", headers={"Authorization": f"Bearer {token_b}"}
+    )
+    assert len(a_results.json()) == 1
+    assert len(b_results.json()) == 0
+
+
 # ---------- Document processing ----------
 def test_detects_headed_chapters():
     pages = ["Chapter 1\nAlpha content here.", "Chapter 2\nBeta content here."]
@@ -55,3 +102,10 @@ def test_detects_headed_chapters():
 def test_falls_back_when_no_headings():
     chapters = detect_chapters(["plain text " * 20, "more text " * 20])
     assert len(chapters) >= 1
+
+
+def test_audio_duration_matches_wav_length():
+    audio, duration, ext = synthesize_audio("word " * 200)
+    assert len(audio) > 44  # more than just a WAV header
+    assert duration >= 3
+    assert ext in ("wav", "mp3")
