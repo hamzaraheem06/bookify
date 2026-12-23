@@ -12,6 +12,8 @@ into chapters. PDFs up to 25 MB with real text (not scans) work best.
 ## 3. Review the chapters
 Before narration you can shape the book:
 
+![Review screen](images/review.png)
+
 - **Edit** any chapter title or text.
 - **Untick** "Include this chapter" to skip it (e.g. a table of contents).
 - **↑ / ↓** move a chapter up or down.
@@ -35,9 +37,13 @@ sliders icon to show speed, volume and sleep). Keyboard: Space play/pause, ← /
 skip, ↑ / ↓ volume, N / P next/previous chapter. The download icon saves a
 chapter's audio. BookPilot remembers where you stopped.
 
+![Player](images/player.png)
+
 To change chapters later, choose **Edit chapters**, then generate again.
 
 ## 6. Your library
+![Library](images/library.png)
+
 - **Continue listening** shows books you have started.
 - **Filter** by Ready to listen, Needs review, Generating or Failed.
 - **Sort** by recently added, recently played or title (remembered next time).
