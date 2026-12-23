@@ -12,7 +12,7 @@ export function BookCard({ book }: { book: Book }) {
   return (
     <Link
       to={`/books/${book.id}`}
-      className="group flex flex-col gap-3 transition hover:-translate-y-0.5"
+      className="group flex flex-col gap-3 transition duration-300 ease-out hover:-translate-y-1 hover:drop-shadow-md"
     >
       <Cover book={book} />
       <div>

@@ -2,20 +2,10 @@
 // chapters before generating audio. It only changes the local draft; the page
 // saves the whole list with one request.
 import type { ReactNode } from 'react';
+import { useState } from 'react';
 import { ArrowDown, ArrowUp, Combine, Plus, Trash2 } from 'lucide-react';
-
-export type DraftChapter = {
-  key: string; // stable id for React lists (never sent to the server)
-  title: string;
-  content: string;
-  included: boolean;
-};
-
-let nextKey = 0;
-export const newKey = () => `draft-${Date.now()}-${nextKey++}`;
-
-export const toDraft = (chapters: { title: string; content: string; included: boolean }[]) =>
-  chapters.map((c) => ({ key: newKey(), title: c.title, content: c.content, included: c.included }));
+import { newKey, type DraftChapter } from '../chapterDraft';
+import { ConfirmDialog } from './ConfirmDialog';
 
 const wordCount = (text: string) => (text.trim() ? text.trim().split(/\s+/).length : 0);
 
@@ -55,6 +45,8 @@ export function ChapterEditor({
   draft: DraftChapter[];
   onChange: (next: DraftChapter[]) => void;
 }) {
+  const [chapterToDelete, setChapterToDelete] = useState<number | null>(null);
+
   const update = (i: number, patch: Partial<DraftChapter>) =>
     onChange(draft.map((c, idx) => (idx === i ? { ...c, ...patch } : c)));
 
@@ -81,9 +73,7 @@ export function ChapterEditor({
 
   const remove = (i: number) => {
     if (draft.length <= 1) return;
-    const c = draft[i];
-    if (c.content.trim() && !confirm(`Delete “${c.title || 'this chapter'}” and its text?`)) return;
-    onChange(draft.filter((_, idx) => idx !== i));
+    setChapterToDelete(i);
   };
 
   const insertAfter = (i: number) => {
@@ -92,9 +82,29 @@ export function ChapterEditor({
   };
 
   const includedCount = draft.filter((c) => c.included).length;
+  const chapterPendingDelete = chapterToDelete === null ? null : draft[chapterToDelete];
+  const deleteDescription = chapterPendingDelete
+    ? chapterPendingDelete.content.trim()
+      ? `“${chapterPendingDelete.title || 'Untitled chapter'}” and its text will be removed from this review.`
+      : `“${chapterPendingDelete.title || 'Untitled chapter'}” will be removed from this review.`
+    : '';
 
   return (
     <div>
+      <ConfirmDialog
+        open={chapterToDelete !== null}
+        title="Delete this chapter?"
+        description={deleteDescription}
+        confirmLabel="Delete chapter"
+        danger
+        onCancel={() => setChapterToDelete(null)}
+        onConfirm={() => {
+          if (chapterToDelete !== null) {
+            onChange(draft.filter((_, idx) => idx !== chapterToDelete));
+          }
+          setChapterToDelete(null);
+        }}
+      />
       <p className="mb-4 text-sm text-ink/60">
         {includedCount} of {draft.length} chapter{draft.length === 1 ? '' : 's'} will be narrated.
         Use the buttons on each chapter to reorder, merge, delete or add chapters.

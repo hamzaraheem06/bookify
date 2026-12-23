@@ -1,4 +1,7 @@
 """Tests for uploading, reviewing, generating and listening to books."""
+import io
+import wave
+
 from sqlalchemy import create_engine, inspect, text
 
 from app import database
@@ -114,6 +117,15 @@ def test_generation_runs_in_background_and_reports_progress(client):
     assert done["voice"] == "uk"
     assert done["progress_done"] == done["progress_total"] == 3
     assert all(c["audio_url"] for c in done["chapters"])
+    audio_response = client.get(
+        f"/api{done['chapters'][0]['audio_url']}",
+        params={"token": headers["Authorization"].split()[1]},
+    )
+    assert audio_response.status_code == 200
+    assert audio_response.headers["content-type"].startswith("audio/wav")
+    with wave.open(io.BytesIO(audio_response.content), "rb") as audio:
+        assert audio.getnframes() > 0
+        assert any(audio.readframes(audio.getnframes()))
 
 
 def test_excluded_chapters_get_no_audio(client):

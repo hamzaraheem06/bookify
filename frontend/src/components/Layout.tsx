@@ -38,11 +38,11 @@ export function Layout({ children }: { children: ReactNode }) {
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <div
-            className="absolute inset-0 bg-ink/40"
+            className="drawer-backdrop absolute inset-0 bg-ink/40"
             onClick={() => setOpen(false)}
             aria-hidden="true"
           />
-          <div className="absolute left-0 top-0 h-full w-72 bg-cream shadow-xl">
+          <div className="drawer-panel absolute left-0 top-0 h-full w-72 bg-cream shadow-xl">
             <button
               className="absolute right-3 top-3 rounded-lg p-2 text-ink hover:bg-ink/5"
               aria-label="Close menu"

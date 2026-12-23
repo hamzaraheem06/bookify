@@ -21,8 +21,10 @@ import type { Book, Voice } from '../types';
 import { StatusBadge } from '../components/StatusBadge';
 import { Player } from '../components/Player';
 import { Cover } from '../components/Cover';
-import { ChapterEditor, toDraft, type DraftChapter } from '../components/ChapterEditor';
+import { ChapterEditor } from '../components/ChapterEditor';
 import { GenerationProgress } from '../components/GenerationProgress';
+import { ConfirmDialog } from '../components/ConfirmDialog';
+import { toDraft, type DraftChapter } from '../chapterDraft';
 
 // Format seconds as m:ss (e.g. 8:42).
 const fmtDuration = (s: number) =>
@@ -54,6 +56,7 @@ export function BookPage() {
   const [voice, setVoice] = useState(getDefaultVoice());
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState('');
+  const [confirmation, setConfirmation] = useState<'reopen' | 'delete' | null>(null);
 
   // Replace the book and reset the editor's draft to match it.
   const showBook = (b: Book) => {
@@ -142,17 +145,26 @@ export function BookPage() {
 
   // "Edit chapters" on a finished book, or "Retry" on a failed one.
   const handleReopen = () => {
-    if (book.status === 'COMPLETED' &&
-        !confirm('Edit the chapters? You will need to generate the audio again afterwards.')) return;
+    if (book.status === 'COMPLETED') {
+      setConfirmation('reopen');
+      return;
+    }
     void run(async () => showBook(await reopenBook(book.id)), 'Could not reopen this book');
   };
 
-  const handleDelete = () => {
-    if (!confirm('Delete this book and its audio? This cannot be undone.')) return;
+  const handleDelete = () => setConfirmation('delete');
+
+  const confirmDelete = () => {
+    setConfirmation(null);
     void run(async () => {
       await deleteBook(book.id);
       navigate('/library');
     }, 'Could not delete this book');
+  };
+
+  const confirmReopen = () => {
+    setConfirmation(null);
+    void run(async () => showBook(await reopenBook(book.id)), 'Could not reopen this book');
   };
 
   const startRename = () => {
@@ -177,6 +189,23 @@ export function BookPage() {
 
   return (
     <>
+      <ConfirmDialog
+        open={confirmation === 'delete'}
+        title="Delete this audiobook?"
+        description="The book, uploaded PDF, chapters, and generated audio will be permanently deleted."
+        confirmLabel="Delete audiobook"
+        danger
+        onCancel={() => setConfirmation(null)}
+        onConfirm={confirmDelete}
+      />
+      <ConfirmDialog
+        open={confirmation === 'reopen'}
+        title="Edit completed chapters?"
+        description="The current audio will be replaced when you generate the audiobook again."
+        confirmLabel="Edit chapters"
+        onCancel={() => setConfirmation(null)}
+        onConfirm={confirmReopen}
+      />
       <Link to="/library" className="text-sm text-ink/50 hover:underline">← Back to library</Link>
 
       <div className="mt-3 flex flex-col gap-4">

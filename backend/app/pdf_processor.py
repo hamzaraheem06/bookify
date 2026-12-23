@@ -4,18 +4,41 @@ Text is read with pypdf. Chapters are found with simple heading rules
 ("Chapter 1", "1. Introduction", short Title Case lines); if a PDF has no
 headings, its pages are grouped into evenly sized sections instead.
 """
+import json
 import math
 import re
-from dataclasses import dataclass, field
+import struct
+import wave
 import io
+from dataclasses import dataclass, field
+from pathlib import Path
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
 from gtts import gTTS
 from mutagen.mp3 import MP3
 
 from pypdf import PdfReader
 
+from .config import settings
+
+
+GTTS_VOICES = {
+    "us": {"label": "English (US)", "lang": "en", "tld": "com"},
+    "uk": {"label": "English (UK)", "lang": "en", "tld": "co.uk"},
+    "in": {"label": "English (India)", "lang": "en", "tld": "co.in"},
+    "au": {"label": "English (Australia)", "lang": "en", "tld": "com.au"},
+    "ca": {"label": "English (Canada)", "lang": "en", "tld": "ca"},
+    "fr": {"label": "French", "lang": "fr", "tld": "com"},
+    "es": {"label": "Spanish", "lang": "es", "tld": "com"},
+    "hi": {"label": "Hindi", "lang": "hi", "tld": "com"},
+    "ur": {"label": "Urdu", "lang": "ur", "tld": "com"},
+}
+
 # A line that looks like the start of a chapter, e.g. "Chapter 1", "CHAPTER II",
 # "1. Introduction", or a short all-caps heading.
 CHAPTER_RE = re.compile(r"^\s*(chapter\s+\w+|\d+\s*[.)]\s+.+)", re.IGNORECASE)
+MOCK_AUDIO_MAX_SECONDS = 10.0
 
 
 @dataclass
@@ -103,21 +126,93 @@ def estimate_duration(text: str) -> float:
     words = max(1, len(text.split()))
     return float(max(1, round(words / 150 * 60)))
 
-def synthesize_audio(text: str) -> tuple[bytes, float, str]:
-    """Convert text into speech and return audio bytes, duration, and extension."""
 
+def measure_duration(audio_path: str | Path) -> float:
+    """Return the duration of a generated WAV or MP3 file in seconds."""
+    path = Path(audio_path)
+    if path.suffix.lower() == ".wav":
+        with wave.open(str(path), "rb") as audio:
+            return audio.getnframes() / audio.getframerate()
+    return float(MP3(str(path)).info.length)
+
+
+def _mock_audio(text: str) -> tuple[bytes, float, str]:
+    """Create an offline WAV tone whose length roughly matches spoken text."""
+    duration = min(estimate_duration(text), MOCK_AUDIO_MAX_SECONDS)
+    sample_rate = 8000
+    cycle = b"".join(
+        struct.pack("<h", int(1800 * math.sin(2 * math.pi * index / 20)))
+        for index in range(20)
+    )
+    samples = sample_rate * int(duration)
+    audio_buffer = io.BytesIO()
+    with wave.open(audio_buffer, "wb") as audio:
+        audio.setnchannels(1)
+        audio.setsampwidth(2)
+        audio.setframerate(sample_rate)
+        audio.writeframes(cycle * (samples // 20) + cycle[: (samples % 20) * 2])
+    return audio_buffer.getvalue(), duration, "wav"
+
+
+def _gtts_audio(text: str, voice: str) -> tuple[bytes, float, str]:
+    voice_settings = GTTS_VOICES[voice]
+    audio_buffer = io.BytesIO()
+    gTTS(
+        text=text,
+        lang=voice_settings["lang"],
+        tld=voice_settings["tld"],
+    ).write_to_fp(audio_buffer)
+    audio_bytes = audio_buffer.getvalue()
+    duration = float(MP3(io.BytesIO(audio_bytes)).info.length)
+    return audio_bytes, duration, "mp3"
+
+
+def _elevenlabs_audio(text: str) -> tuple[bytes, float, str]:
+    if not settings.ELEVENLABS_API_KEY:
+        raise ValueError("ELEVENLABS_API_KEY is required when TTS_PROVIDER=elevenlabs")
+    endpoint = (
+        "https://api.elevenlabs.io/v1/text-to-speech/"
+        f"{settings.ELEVENLABS_VOICE_ID}?output_format=mp3_44100_128"
+    )
+    request = Request(
+        endpoint,
+        data=json.dumps(
+            {"text": text, "model_id": settings.ELEVENLABS_MODEL_ID}
+        ).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "xi-api-key": settings.ELEVENLABS_API_KEY,
+        },
+        method="POST",
+    )
+    try:
+        with urlopen(request, timeout=60) as response:
+            audio_bytes = response.read()
+    except HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"ElevenLabs request failed ({exc.code}): {detail}") from exc
+    except URLError as exc:
+        raise RuntimeError(f"ElevenLabs request failed: {exc.reason}") from exc
+    duration = float(MP3(io.BytesIO(audio_bytes)).info.length)
+    return audio_bytes, duration, "mp3"
+
+
+def synthesize_audio(text: str, voice: str = "us") -> tuple[bytes, float, str]:
+    """Convert text to audio using the configured provider and selected voice."""
     if not text or not text.strip():
         raise ValueError("Text cannot be empty.")
+    if voice not in GTTS_VOICES:
+        raise ValueError(f"Unknown voice: {voice}")
 
-    audio_buffer = io.BytesIO()
+    provider = settings.TTS_PROVIDER.lower()
+    text_limit = settings.TTS_MAX_CHARS
+    if provider in {"gtts", "elevenlabs"} and text_limit > 0:
+        text = text[:text_limit]
 
-    tts = gTTS(text=text, lang="en")
-    tts.write_to_fp(audio_buffer)
-
-    audio_buffer.seek(0)
-    audio_bytes = audio_buffer.read()
-
-    audio_buffer.seek(0)
-    duration = float(MP3(audio_buffer).info.length)
-
-    return audio_bytes, duration, "mp3"
+    if provider == "mock":
+        return _mock_audio(text)
+    if provider == "gtts":
+        return _gtts_audio(text, voice)
+    if provider == "elevenlabs":
+        return _elevenlabs_audio(text)
+    raise ValueError(f"Unsupported TTS_PROVIDER: {settings.TTS_PROVIDER}")

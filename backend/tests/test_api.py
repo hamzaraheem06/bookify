@@ -1,5 +1,8 @@
 """API and processing tests for BookPilot."""
-from app.models import Book, Chapter
+import io
+import wave
+
+from app.models import Book
 from app.pdf_processor import detect_chapters, synthesize_audio
 
 
@@ -107,5 +110,15 @@ def test_falls_back_when_no_headings():
 def test_audio_duration_matches_wav_length():
     audio, duration, ext = synthesize_audio("word " * 200)
     assert len(audio) > 44  # more than just a WAV header
-    assert duration >= 3
-    assert ext in ("wav", "mp3")
+    assert 1 <= duration <= 10
+    assert ext == "wav"
+    with wave.open(io.BytesIO(audio), "rb") as wav:
+        assert wav.getnframes() / wav.getframerate() == duration
+
+
+def test_voice_list_matches_supported_voice_ids(client):
+    response = client.get("/api/voices")
+    assert response.status_code == 200
+    assert {voice["id"] for voice in response.json()} == {
+        "us", "uk", "in", "au", "ca", "fr", "es", "hi", "ur"
+    }

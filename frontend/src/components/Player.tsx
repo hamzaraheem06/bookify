@@ -42,6 +42,7 @@ export function Player({
   const [showOptions, setShowOptions] = useState(false);
   const [current, setCurrent] = useState(startPosition);
   const [duration, setDuration] = useState(0);
+  const [playbackError, setPlaybackError] = useState('');
   // Speed and volume persist across books and sessions.
   const [speed, setSpeed] = useState(() => Number(localStorage.getItem('bookpilot_speed')) || 1);
   const [volume, setVolume] = useState(() => {
@@ -55,7 +56,11 @@ export function Player({
   // play() is cancelled with an AbortError when a new chapter starts loading;
   // that is expected, so only a real failure (e.g. autoplay blocked) stops playback.
   const stopUnlessInterrupted = (e: unknown) => {
-    if (!(e instanceof DOMException && e.name === 'AbortError')) setPlaying(false);
+    if (e instanceof DOMException && e.name === 'AbortError') return;
+    setPlaying(false);
+    setPlaybackError(
+      e instanceof Error ? `Playback failed: ${e.message}` : 'Audio could not be played. Try again.',
+    );
   };
   // Ensures we seek to the saved resume position only once (the first load),
   // not every time a new chapter's audio loads.
@@ -66,6 +71,7 @@ export function Player({
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio || !chapter?.audio_url) return;
+    setPlaybackError('');
     audio.src = audioSrc(chapter.audio_url);
     audio.load();
     if (playing) void audio.play().catch(stopUnlessInterrupted);
@@ -162,6 +168,7 @@ export function Player({
 
   const togglePlay = () => {
     const next = !playing;
+    setPlaybackError('');
     setPlaying(next);
     if (!next) void saveProgress(book.id, chapter.id, current).catch(() => {});
   };
@@ -179,8 +186,14 @@ export function Player({
     >
       <audio
         ref={audioRef}
+        preload="auto"
+        onError={() => {
+          setPlaying(false);
+          setPlaybackError('Audio could not be loaded. Try generating this chapter again.');
+        }}
         onLoadedMetadata={(e) => {
           const audio = e.currentTarget;
+          setPlaybackError('');
           setDuration(audio.duration || chapter.duration_seconds);
           // Resume: on the first load, jump to the saved position.
           if (!seekApplied.current && startPosition > 0) {
@@ -203,6 +216,12 @@ export function Player({
           else setPlaying(false);
         }}
       />
+
+      {playbackError && (
+        <p className="mb-3 rounded-lg bg-clay/10 px-3 py-2 text-sm text-clay" role="alert">
+          {playbackError}
+        </p>
+      )}
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
         <div className="flex min-w-0 items-start justify-between gap-2">

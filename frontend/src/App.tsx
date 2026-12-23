@@ -1,6 +1,6 @@
 // Route table for the whole app.
 import type { ReactNode } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth';
 import { Layout } from './components/Layout';
 import { ProtectedRoute } from './components/ProtectedRoute';
@@ -23,34 +23,37 @@ const protectedPage = (element: ReactNode) => (
 
 export function App() {
   const { user, loading } = useAuth();
+  const location = useLocation();
 
   if (loading) {
     return <div className="grid min-h-screen place-items-center text-ink/50">Loading…</div>;
   }
 
   return (
-    <Routes>
-      {/* Public */}
-      <Route path="/" element={user ? <Navigate to="/library" replace /> : <LandingPage />} />
-      <Route path="/login" element={user ? <Navigate to="/library" replace /> : <LoginPage />} />
-      <Route path="/signup" element={user ? <Navigate to="/library" replace /> : <SignupPage />} />
+    <div key={location.pathname} className="route-transition">
+      <Routes>
+        {/* Public */}
+        <Route path="/" element={user ? <Navigate to="/library" replace /> : <LandingPage />} />
+        <Route path="/login" element={user ? <Navigate to="/library" replace /> : <LoginPage />} />
+        <Route path="/signup" element={user ? <Navigate to="/library" replace /> : <SignupPage />} />
 
-      {/* Protected */}
-      <Route path="/library" element={protectedPage(<LibraryPage />)} />
-      <Route path="/upload" element={protectedPage(<UploadPage />)} />
-      <Route path="/search" element={protectedPage(<SearchPage />)} />
-      <Route path="/settings" element={protectedPage(<SettingsPage />)} />
-      <Route
-        path="/books/:id/read"
-        element={
-          <ProtectedRoute>
-            <ReaderPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route path="/books/:id" element={protectedPage(<BookPage />)} />
+        {/* Protected */}
+        <Route path="/library" element={protectedPage(<LibraryPage />)} />
+        <Route path="/upload" element={protectedPage(<UploadPage />)} />
+        <Route path="/search" element={protectedPage(<SearchPage />)} />
+        <Route path="/settings" element={protectedPage(<SettingsPage />)} />
+        <Route
+          path="/books/:id/read"
+          element={
+            <ProtectedRoute>
+              <ReaderPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="/books/:id" element={protectedPage(<BookPage />)} />
 
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </div>
   );
 }

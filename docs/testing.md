@@ -8,7 +8,7 @@ cd backend
 python -m pytest -q
 ```
 
-Expected result: **26 passed**.
+Expected result: **27 passed**.
 
 `tests/conftest.py` sets up every test with an in-memory SQLite database, a fresh
 temporary storage folder and the offline `mock` voice, so the tests never touch

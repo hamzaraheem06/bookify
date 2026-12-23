@@ -124,7 +124,7 @@ voice, so they never touch your data or the internet. See `docs/testing.md`.
     (accent/language) is chosen per book.
   - `elevenlabs`: highest quality; set `ELEVENLABS_API_KEY` (small free quota).
   `TTS_MAX_CHARS` caps characters sent per chapter (0 = no limit). If a provider is
-  unavailable or errors, BookPilot falls back to the mock tone automatically.
+  unavailable or errors, generation is marked failed with an error so it can be retried.
 - Upgrading from an older `bookpilot.db` needs no action: missing columns are added
   on startup.
 - Secrets (the real `.env`) and the `storage/` folder are git-ignored and must
