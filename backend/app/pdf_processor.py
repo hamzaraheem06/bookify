@@ -7,6 +7,9 @@ headings, its pages are grouped into evenly sized sections instead.
 import math
 import re
 from dataclasses import dataclass, field
+import io
+from gtts import gTTS
+from mutagen.mp3 import MP3
 
 from pypdf import PdfReader
 
@@ -99,3 +102,22 @@ def estimate_duration(text: str) -> float:
     """Rough spoken length: ~150 words per minute (used only as a fallback)."""
     words = max(1, len(text.split()))
     return float(max(1, round(words / 150 * 60)))
+
+def synthesize_audio(text: str) -> tuple[bytes, float, str]:
+    """Convert text into speech and return audio bytes, duration, and extension."""
+
+    if not text or not text.strip():
+        raise ValueError("Text cannot be empty.")
+
+    audio_buffer = io.BytesIO()
+
+    tts = gTTS(text=text, lang="en")
+    tts.write_to_fp(audio_buffer)
+
+    audio_buffer.seek(0)
+    audio_bytes = audio_buffer.read()
+
+    audio_buffer.seek(0)
+    duration = float(MP3(audio_buffer).info.length)
+
+    return audio_bytes, duration, "mp3"

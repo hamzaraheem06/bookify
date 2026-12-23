@@ -49,6 +49,14 @@ class Book(Base):
     # Where the user last stopped listening (for "resume where you left off").
     last_chapter_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     last_position_seconds: Mapped[float] = mapped_column(Float, default=0)
+    last_played_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    # Narration voice used for the latest generation (see GTTS_VOICES).
+    voice: Mapped[str] = mapped_column(String(20), default="us")
+
+    # Background generation progress: chapters finished out of chapters to do.
+    progress_done: Mapped[int] = mapped_column(Integer, default=0)
+    progress_total: Mapped[int] = mapped_column(Integer, default=0)
 
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 

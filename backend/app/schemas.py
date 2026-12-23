@@ -4,8 +4,9 @@ These define exactly what data the API accepts and returns, and give us free
 server-side validation (e.g. a password must be at least 8 characters).
 """
 import re
+from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -76,6 +77,11 @@ class BookOut(BaseModel):
     error_message: str | None
     last_chapter_id: int | None
     last_position_seconds: float
+    last_played_at: datetime | None = None
+    voice: str = "us"
+    progress_done: int = 0
+    progress_total: int = 0
+    created_at: datetime | None = None
     chapters: list[ChapterOut] = []
 
     model_config = ConfigDict(from_attributes=True)
@@ -83,9 +89,24 @@ class BookOut(BaseModel):
 
 class ChapterEditIn(BaseModel):
     """One chapter as sent back from the review screen."""
-    title: str
+    title: str = Field(default="", max_length=300)
     content: str = ""
     included: bool = True
+
+
+class BookUpdateIn(BaseModel):
+    """Rename a book."""
+    title: str
+
+    @field_validator("title")
+    @classmethod
+    def valid_title(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("Title cannot be empty")
+        if len(v) > 300:
+            raise ValueError("Title must be 300 characters or fewer")
+        return v
 
 
 class ProgressIn(BaseModel):
