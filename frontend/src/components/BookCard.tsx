@@ -23,7 +23,19 @@ export function BookCard({ book }: { book: Book }) {
           {book.chapters.length} chapter{book.chapters.length === 1 ? '' : 's'}
         </p>
 
-        {pct > 0 ? (
+        {book.status === 'GENERATING' && book.progress_total > 0 ? (
+          <div className="mt-2">
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-ink/10">
+              <div
+                className="h-full rounded-full bg-amber-600/70"
+                style={{ width: `${Math.round((book.progress_done / book.progress_total) * 100)}%` }}
+              />
+            </div>
+            <p className="mt-1 text-xs text-ink/45">
+              Generating · {book.progress_done}/{book.progress_total}
+            </p>
+          </div>
+        ) : pct > 0 ? (
           <div className="mt-2">
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-ink/10">
               <div

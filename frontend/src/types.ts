@@ -24,6 +24,11 @@ export type Book = {
   error_message: string | null;
   last_chapter_id: number | null;
   last_position_seconds: number;
+  last_played_at: string | null; // ISO date of the last saved listening position
+  voice: string; // narration voice id used for the latest generation
+  progress_done: number; // chapters generated so far (while GENERATING)
+  progress_total: number; // chapters to generate in this run
+  created_at: string | null;
   chapters: Chapter[];
 };
 
