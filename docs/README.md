@@ -1,33 +1,20 @@
-# BookPilot Design Documentation
+# BookPilot documentation
 
-These documents define the current product and technical direction for BookPilot V1.
+## Current documentation (matches the code)
 
-## Canonical Reading Order
+| Document | What it covers |
+| --- | --- |
+| [architecture.md](architecture.md) | How the app is built: frontend, API, database, background generation |
+| [api-reference.md](api-reference.md) | Every API endpoint, its input and its responses |
+| [testing.md](testing.md) | What the automated tests cover and how to run them |
+| [user-guide.md](user-guide.md) | How to use BookPilot, page by page |
+| [implementation-status.md](implementation-status.md) | What is finished, what was checked, known limits |
 
-Start here:
+## Original design plan (documents 00–12)
 
-1. `00-idea-recap-and-vision.md` — what the product is and what V1 means.
-2. `01-requirements.md` — what V1 must do.
-3. `02-architecture.md` — how the application is organized.
-4. `03-data-flow.md` — how a PDF becomes an audiobook.
-5. `04-data-model.md` — persistent entities and relationships.
-6. `05-pdf-parsing-and-chapter-chunking.md` — document pipeline details.
-7. `06-tts-and-audio-pipeline.md` — audio-generation details.
-8. `07-extensibility-and-plugin-model.md` — future-proofing boundaries.
-9. `08-tech-stack.md` — technologies used/expected.
-10. `09-saas-billing-security-legal.md` — SaaS/security/legal baseline.
-11. `10-quality-and-testing.md` — quality bar and testing strategy.
-12. `11-roadmap.md` — now/next/later scope.
-13. `12-research-notes-and-sources.md` — technical sources and decisions.
-
-## Source-of-Truth Rule
-
-These documents are intended to be the canonical design reference for the current baseline. The implementation should agree with them.
-
-When the repository evolves, update the relevant document rather than allowing architecture knowledge to exist only in conversations or individual developer memory.
-
-## V1 Principle
-
-> Build one reliable PDF-to-audiobook journey on a reusable document-processing foundation.
-
-Avoid adding future features merely because the architecture supports them.
+Files `00-idea-recap-and-vision.md` to `12-research-notes-and-sources.md` are the
+**original V1 plan** written at the start of the project. That plan used a separate
+worker process, Alembic migrations and chunk/job tables. During implementation the
+team simplified the design to a single FastAPI app with background tasks and three
+tables (see `architecture.md` for the reasons). The plan is kept for reference; where
+it disagrees with the documents above, the documents above are correct.
