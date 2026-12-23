@@ -78,8 +78,16 @@ export const saveReview = (
   chapters: { title: string; content: string; included: boolean }[],
 ) => request<Book>(`/books/${id}/chapters`, { method: 'PUT', body: JSON.stringify(chapters) });
 
+export const renameBook = (id: number, title: string) =>
+  request<Book>(`/books/${id}`, { method: 'PATCH', body: JSON.stringify({ title }) });
+
+// Send a finished or failed book back to the review screen ("Edit chapters" / "Retry").
+export const reopenBook = (id: number) =>
+  request<Book>(`/books/${id}/reopen`, { method: 'POST' });
+
 export const getVoices = () => request<Voice[]>('/voices');
 
+// Starts generation in the background; poll getBook() to follow its progress.
 export const generateAudio = (id: number, voice = 'us') =>
   request<Book>(`/books/${id}/generate?voice=${encodeURIComponent(voice)}`, { method: 'POST' });
 
