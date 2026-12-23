@@ -1,58 +1,131 @@
 # BookPilot
 
-BookPilot is a modular-monolith PDF-to-audiobook application. A user uploads a PDF, the worker parses it into reviewable chapters, and chapter-level generation creates local audio playable in the browser.
+BookPilot is a web application that turns PDF books into audiobooks. A user signs
+up, uploads a PDF, reviews and edits the chapters BookPilot detects, generates
+narration in the voice they choose, and listens in a built-in player that
+remembers where they stopped.
 
-## Current V1 scope
+Course project for **Web Engineering**.
 
-Included: registration/login, protected user-owned books, PDF validation and local storage, parsing and heuristic chapter detection, chapter review, deterministic chunking, background ingestion/generation jobs, mock TTS audio, chapter audio, and persisted playback position.
+## Team
 
-Out of scope: marketplace/catalog, payments, RAG, collaboration, mobile apps, voice cloning, and mandatory paid providers.
+| Member | Area |
+| --- | --- |
+| Hamza Raheem | Backend (API, database, authentication, background generation) |
+| Muhammad Uzair | Frontend (React UI, pages, player, chapter editor, library) |
+| Ahmad Mahad | Document processing, text-to-speech, testing, documentation |
 
-## Architecture
+## Features
 
-React/Vite calls a FastAPI API. SQLAlchemy/Alembic persist users, books, document assets, jobs, chapters, chunks, audio assets, and playback progress in PostgreSQL. A separate `worker.py` process claims queued jobs. Parser, TTS fallback, and filesystem storage are isolated service modules.
+- **Accounts:** sign up, log in, edit your display name (PBKDF2-hashed passwords, JWT sessions).
+- **Upload:** drag-and-drop a PDF (25 MB max); the server extracts the text and detects chapters.
+- **Chapter review:** edit titles and text, include or exclude chapters, **add, delete,
+  reorder and merge** chapters, and **rename the book**, all before generating audio.
+- **Background narration:** audio is generated in the background with a **live progress
+  bar** ("Narrating chapter 12 of 26"); you can leave the page while it runs. A server
+  restart marks unfinished books as failed so they can be retried.
+- **Voices:** 9 accents and languages (English US/UK/India/Australia/Canada, French,
+  Spanish, Hindi, Urdu). Each book remembers the voice it was narrated in.
+- **Player:** play/pause, seek, ±15/30 s skip, previous/next chapter, speed, volume,
+  sleep timer, keyboard shortcuts, per-chapter download, and **resume where you left off**.
+  On phones the player folds its extra options away to stay small.
+- **Library:** stats, "Continue listening", **filter by status** (ready, needs review,
+  generating, failed) and **sort** by recently added, recently played or title.
+- **Search:** search your book titles (server side) and the chapters inside a book.
+- **Reading mode** with light, sepia and night themes; **dark mode** for the whole app.
+- **Retry:** a failed book can be generated again, or its PDF read again.
+- **Private by design:** every book, chapter, audio file and progress record is
+  scoped to its owner; other users get "not found".
+- **Responsive:** sidebar on desktop, menu and compact player on phones.
 
-## Local setup
+## Tech stack
 
-Prerequisites: Python 3.11, Node.js 20+, and Docker Desktop.
+- **Frontend:** React 18, TypeScript, Vite, Tailwind CSS, React Router
+- **Backend:** FastAPI (Python 3.11), SQLAlchemy 2, JWT auth, FastAPI background tasks
+- **Database:** SQLite by default (zero setup); PostgreSQL supported via `DATABASE_URL`
+- **Document processing:** `pypdf` for text extraction, heading rules for chapter detection
+- **Text-to-speech:** offline placeholder tone (default), free Google TTS (`gtts`), or ElevenLabs
+
+## Project structure
+
+```
+backend/
+  app/
+    main.py            app setup, CORS, routers, startup checks
+    config.py          settings from environment / .env
+    database.py        SQLAlchemy engine, session, adding new columns to old databases
+    models.py          User, Book, Chapter tables
+    schemas.py         request/response validation
+    auth.py            password hashing + JWT
+    pdf_processor.py   PDF text extraction, chapter detection, text-to-speech
+    routers/
+      auth.py          register, login, me, update profile
+      books.py         upload, list, search, rename, review, reopen, generate,
+                       progress, audio streaming, delete
+  tests/               pytest suite (26 tests)
+frontend/
+  src/
+    api.ts             API client
+    auth.tsx           login state (React context)
+    App.tsx            routes
+    components/        Navbar, Sidebar, Player, ChapterEditor, GenerationProgress, ...
+    pages/             Landing, Login, Signup, Library, Upload, Search, Book, Reader, Settings
+docs/                  architecture, API reference, testing, user guide
+```
+
+## Setup
+
+You need **Python 3.11** and **Node.js 20+**.
+
+### 1. Backend
 
 ```powershell
-Copy-Item .env.example .env
-docker compose up -d db
 cd backend
 py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1
+.\.venv\Scripts\Activate.ps1          # cmd: .venv\Scripts\activate.bat   macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-$env:PYTHONPATH='.'
-alembic upgrade head
+Copy-Item .env.example .env            # optional; the defaults work as-is
 uvicorn app.main:app --reload
 ```
 
-In another terminal run `cd frontend; npm install; npm run dev`. In a third terminal run `cd backend; .\.venv\Scripts\Activate.ps1; $env:PYTHONPATH='.'; python worker.py`. Open `http://localhost:5173`, register, upload a PDF, wait for ingestion, review/save chapters, then start generation.
+The API runs at http://localhost:8000. Interactive docs: http://localhost:8000/docs
 
-Mock generation uses the bundled short demo voice clips so playback can be exercised offline without credentials. These clips are playback fixtures and do not narrate the uploaded chapter text; connect a real TTS provider when text-matched narration is needed.
+To use PostgreSQL instead of SQLite, start it with `docker compose up -d db` and
+set `DATABASE_URL` in `.env` to the PostgreSQL URL shown in `.env.example`
+(also `pip install "psycopg[binary]"`).
 
-## Environment variables
+### 2. Frontend
 
-See [.env.example](.env.example) for `DATABASE_URL`, `JWT_SECRET`, `STORAGE_ROOT`, upload limits, `TTS_PROVIDER`, `CORS_ORIGINS`, and `VITE_API_URL`. `TTS_PROVIDER=mock` requires no external account.
+```powershell
+cd frontend
+npm install
+npm run dev
+```
 
-## Database and storage
-
-PostgreSQL is defined in `docker-compose.yml`. Run `alembic upgrade head` against a clean database; the migration chain is a single coherent V1 baseline. Uploaded PDFs and generated audio live under ignored `storage/`.
+Open http://localhost:5173, create an account, and upload a PDF. The Vite dev
+server forwards `/api` requests to the backend on port 8000.
 
 ## Testing
 
 ```powershell
 cd backend
 .\.venv\Scripts\Activate.ps1
-$env:PYTHONPATH='.'
-pytest -q
-cd ..\frontend
-npm run build
+python -m pytest -q
 ```
 
-## Documentation and team workflow
+The tests use an in-memory database, a temporary storage folder and the offline
+voice, so they never touch your data or the internet. See `docs/testing.md`.
 
-Start with [docs/README.md](docs/README.md), followed by the vision, requirements, architecture, data flow, data model, parsing, and audio documents. These files copied from `bookpilot-design-docs.zip` are the canonical product/architecture reference.
+## Configuration notes
 
-Backend domain and pipeline code is under `backend/app/`; routes are under `backend/app/api/routes/`; the worker is `backend/worker.py`; the client entry point is `frontend/src/app/router.tsx`. Keep provider-specific details out of routes and update the relevant design document when architecture changes.
+- `TTS_PROVIDER` chooses how narration is produced:
+  - `mock` (default): offline placeholder tone, no setup.
+  - `gtts`: **free** real voice via Google TTS (needs internet, no API key). The voice
+    (accent/language) is chosen per book.
+  - `elevenlabs`: highest quality; set `ELEVENLABS_API_KEY` (small free quota).
+  `TTS_MAX_CHARS` caps characters sent per chapter (0 = no limit). If a provider is
+  unavailable or errors, BookPilot falls back to the mock tone automatically.
+- Upgrading from an older `bookpilot.db` needs no action: missing columns are added
+  on startup.
+- Secrets (the real `.env`) and the `storage/` folder are git-ignored and must
+  never be committed.
